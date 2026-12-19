@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Выживание в ГБОУ СОШ</title>
-  <!-- Подключаем официальный скрипт Telegram Web App -->
+  <!-- Правильный полный путь к скрипту Telegram -->
   <script src="https://telegram.org"></script>
   <style>
     * {
@@ -25,7 +25,6 @@
       overflow: hidden;
     }
 
-    /* Верхняя панель с валютой */
     .top-bar {
       width: 100%;
       padding: 16px 20px;
@@ -52,7 +51,6 @@
       color: #ff8866;
     }
 
-    /* Центральная зона с кружочком */
     .arena {
       flex: 1;
       display: flex;
@@ -81,7 +79,6 @@
       transform: scale(0.92);
     }
 
-    /* Всплывающие +1 при клике */
     .floating-text {
       position: absolute;
       color: #ffcc00;
@@ -106,7 +103,6 @@
 </head>
 <body>
 
-  <!-- Верхняя панель -->
   <div class="top-bar">
     <div class="currency-box">
       <span>🔥</span>
@@ -115,21 +111,21 @@
     <div class="status" id="save-status">Загрузка...</div>
   </div>
 
-  <!-- Игровая зона -->
   <div class="arena" id="arena">
     <div class="click-circle" id="click-btn">👹</div>
   </div>
 
   <script>
-    // Инициализация Telegram WebApp
-    const tg = window.Telegram.WebApp;
-    tg.expand(); // Разворачиваем на весь экран
-    tg.ready();
+    // Безопасная инициализация Telegram WebApp
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.expand();
+        tg.ready();
+      } catch (e) {}
+    }
 
-    // Ключ для сохранения
     const SAVE_KEY = 'school_zames_coins_v1';
-    
-    // Переменные состояния
     let coins = 0;
     let isLoaded = false;
     let saveTimeout = null;
@@ -139,73 +135,81 @@
     const clickBtn = document.getElementById('click-btn');
     const arena = document.getElementById('arena');
 
-    // Обновление цифры на экране
     function updateUI() {
       coinsDisplay.textContent = coins;
     }
 
-    // Функция сохранения (в Telegram CloudStorage + резерв в localStorage)
     function saveProgress() {
-      if (!isLoaded) return; // Не перезаписываем облако, пока не загрузили старые данные
+      if (!isLoaded) return;
       
       const valueStr = String(coins);
-      localStorage.setItem(SAVE_KEY, valueStr);
+      try {
+        localStorage.setItem(SAVE_KEY, valueStr);
+      } catch (e) {}
+      
       saveStatus.textContent = 'Сохранение...';
 
-      if (tg.CloudStorage) {
-        tg.CloudStorage.setItem(SAVE_KEY, valueStr, (err, success) => {
-          if (!err && success) {
-            saveStatus.textContent = 'Сохранено ☁️';
-          } else {
-            saveStatus.textContent = 'Локально 💾';
-          }
-        });
+      if (tg && tg.CloudStorage) {
+        try {
+          tg.CloudStorage.setItem(SAVE_KEY, valueStr, (err, success) => {
+            if (!err && success) {
+              saveStatus.textContent = 'Сохранено ☁️';
+            } else {
+              saveStatus.textContent = 'Локально 💾';
+            }
+          });
+        } catch (e) {
+          saveStatus.textContent = 'Локально 💾';
+        }
       } else {
         saveStatus.textContent = 'Локально 💾';
       }
     }
 
-    // Отложенное сохранение (чтобы не спамить запросами при быстрых кликах)
     function scheduleSave() {
       saveStatus.textContent = 'Не сохранено...';
       clearTimeout(saveTimeout);
       saveTimeout = setTimeout(saveProgress, 600);
     }
 
-    // Загрузка прогресса при входе
     function loadProgress() {
-      // Сначала берем из localStorage для мгновенного отображения
-      const localVal = parseInt(localStorage.getItem(SAVE_KEY) || '0', 10);
-      coins = isNaN(localVal) ? 0 : localVal;
+      try {
+        const localVal = parseInt(localStorage.getItem(SAVE_KEY) || '0', 10);
+        coins = isNaN(localVal) ? 0 : localVal;
+      } catch (e) {
+        coins = 0;
+      }
       updateUI();
 
-      // Затем сверяем с облаком Telegram (берем большее значение, чтобы прогресс не пропал)
-      if (tg.CloudStorage) {
-        tg.CloudStorage.getItem(SAVE_KEY, (err, cloudVal) => {
-          if (!err && cloudVal !== null && cloudVal !== '') {
-            const parsedCloud = parseInt(cloudVal, 10);
-            if (!isNaN(parsedCloud) && parsedCloud > coins) {
-              coins = parsedCloud;
-              localStorage.setItem(SAVE_KEY, String(coins));
-              updateUI();
+      // Сразу разрешаем кликать, не дожидаясь облака
+      isLoaded = true;
+
+      if (tg && tg.CloudStorage) {
+        try {
+          tg.CloudStorage.getItem(SAVE_KEY, (err, cloudVal) => {
+            if (!err && cloudVal !== null && cloudVal !== '') {
+              const parsedCloud = parseInt(cloudVal, 10);
+              if (!isNaN(parsedCloud) && parsedCloud > coins) {
+                coins = parsedCloud;
+                try { localStorage.setItem(SAVE_KEY, String(coins)); } catch (e) {}
+                updateUI();
+              }
             }
-          }
-          isLoaded = true;
-          saveStatus.textContent = 'Готово ☁️';
-        });
+            saveStatus.textContent = 'Готово ☁️';
+          });
+        } catch (e) {
+          saveStatus.textContent = 'Готово 💾';
+        }
       } else {
-        isLoaded = true;
         saveStatus.textContent = 'Готово 💾';
       }
     }
 
-    // Анимация вылетающего +1
     function spawnFloatingText(x, y) {
       const el = document.createElement('div');
       el.className = 'floating-text';
       el.textContent = '+1 🔥';
       
-      // Координаты относительно арены
       const rect = arena.getBoundingClientRect();
       el.style.left = (x - rect.left - 25) + 'px';
       el.style.top = (y - rect.top - 25) + 'px';
@@ -214,20 +218,19 @@
       setTimeout(() => el.remove(), 700);
     }
 
-    // Обработка нажатия на кружочек (pointerdown срабатывает мгновенно без задержки на телефоне)
     clickBtn.addEventListener('pointerdown', (e) => {
       coins += 1;
       updateUI();
       spawnFloatingText(e.clientX, e.clientY);
       scheduleSave();
 
-      // Легкая вибрация в Telegram при клике
-      if (tg.HapticFeedback) {
-        tg.HapticFeedback.impactOccurred('light');
+      if (tg && tg.HapticFeedback) {
+        try {
+          tg.HapticFeedback.impactOccurred('light');
+        } catch (err) {}
       }
     });
 
-    // Сохраняем при сворачивании или закрытии окна
     window.addEventListener('beforeunload', saveProgress);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
@@ -235,9 +238,7 @@
       }
     });
 
-    // Старт!
     loadProgress();
   </script>
 </body>
 </html>
-
