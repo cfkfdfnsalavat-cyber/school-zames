@@ -104,7 +104,18 @@ function spawnFloatingText(x, y, text) {
   setTimeout(() => el.remove(), 700);
 }
 
+let lastClickTime = 0;
+const CLICK_COOLDOWN_MS = 80; // Максимум ~12 кликов в секунду
+
 clickBtn.addEventListener('pointerdown', (e) => {
+  // 1. Защита от мультитача (игнорируем 2-й, 3-й... 10-й палец)
+  if (e.isPrimary === false) return;
+
+  // 2. Защита от спама и автокликеров
+  const now = Date.now();
+  if (now - lastClickTime < CLICK_COOLDOWN_MS) return;
+  lastClickTime = now;
+
   coins += 1;
   updateUI();
   spawnFloatingText(e.clientX, e.clientY, '+1 🔥');
@@ -114,6 +125,7 @@ clickBtn.addEventListener('pointerdown', (e) => {
     try { tg.HapticFeedback.impactOccurred('light'); } catch (err) {}
   }
 });
+
 
 async function openTop() {
   document.getElementById('top-modal').classList.add('open');
