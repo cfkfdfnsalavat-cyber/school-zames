@@ -1,1 +1,243 @@
-<h1>ГБОУ СОШ загружается...</h1>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Выживание в ГБОУ СОШ</title>
+  <!-- Подключаем официальный скрипт Telegram Web App -->
+  <script src="https://telegram.org"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #2b0707 0%, #0d0202 100%);
+      color: #ffffff;
+      font-family: 'Courier New', Courier, monospace;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Верхняя панель с валютой */
+    .top-bar {
+      width: 100%;
+      padding: 16px 20px;
+      background: rgba(20, 4, 4, 0.9);
+      border-bottom: 2px solid #ff3b00;
+      box-shadow: 0 4px 15px rgba(255, 59, 0, 0.3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .currency-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: bold;
+      color: #ffcc00;
+      text-shadow: 0 0 8px rgba(255, 100, 0, 0.8);
+    }
+
+    .status {
+      font-size: 12px;
+      color: #ff8866;
+    }
+
+    /* Центральная зона с кружочком */
+    .arena {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .click-circle {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff5500, #8a0000);
+      border: 6px solid #ffcc00;
+      box-shadow: 0 0 35px #ff3300, inset 0 0 20px #2b0000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 80px;
+      cursor: pointer;
+      transition: transform 0.06s ease;
+    }
+
+    .click-circle:active {
+      transform: scale(0.92);
+    }
+
+    /* Всплывающие +1 при клике */
+    .floating-text {
+      position: absolute;
+      color: #ffcc00;
+      font-size: 26px;
+      font-weight: bold;
+      pointer-events: none;
+      text-shadow: 0 0 6px #ff0000;
+      animation: floatUp 0.7s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-80px) scale(1.3);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Верхняя панель -->
+  <div class="top-bar">
+    <div class="currency-box">
+      <span>🔥</span>
+      <span id="coins-display">0</span>
+    </div>
+    <div class="status" id="save-status">Загрузка...</div>
+  </div>
+
+  <!-- Игровая зона -->
+  <div class="arena" id="arena">
+    <div class="click-circle" id="click-btn">👹</div>
+  </div>
+
+  <script>
+    // Инициализация Telegram WebApp
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Разворачиваем на весь экран
+    tg.ready();
+
+    // Ключ для сохранения
+    const SAVE_KEY = 'school_zames_coins_v1';
+    
+    // Переменные состояния
+    let coins = 0;
+    let isLoaded = false;
+    let saveTimeout = null;
+
+    const coinsDisplay = document.getElementById('coins-display');
+    const saveStatus = document.getElementById('save-status');
+    const clickBtn = document.getElementById('click-btn');
+    const arena = document.getElementById('arena');
+
+    // Обновление цифры на экране
+    function updateUI() {
+      coinsDisplay.textContent = coins;
+    }
+
+    // Функция сохранения (в Telegram CloudStorage + резерв в localStorage)
+    function saveProgress() {
+      if (!isLoaded) return; // Не перезаписываем облако, пока не загрузили старые данные
+      
+      const valueStr = String(coins);
+      localStorage.setItem(SAVE_KEY, valueStr);
+      saveStatus.textContent = 'Сохранение...';
+
+      if (tg.CloudStorage) {
+        tg.CloudStorage.setItem(SAVE_KEY, valueStr, (err, success) => {
+          if (!err && success) {
+            saveStatus.textContent = 'Сохранено ☁️';
+          } else {
+            saveStatus.textContent = 'Локально 💾';
+          }
+        });
+      } else {
+        saveStatus.textContent = 'Локально 💾';
+      }
+    }
+
+    // Отложенное сохранение (чтобы не спамить запросами при быстрых кликах)
+    function scheduleSave() {
+      saveStatus.textContent = 'Не сохранено...';
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(saveProgress, 600);
+    }
+
+    // Загрузка прогресса при входе
+    function loadProgress() {
+      // Сначала берем из localStorage для мгновенного отображения
+      const localVal = parseInt(localStorage.getItem(SAVE_KEY) || '0', 10);
+      coins = isNaN(localVal) ? 0 : localVal;
+      updateUI();
+
+      // Затем сверяем с облаком Telegram (берем большее значение, чтобы прогресс не пропал)
+      if (tg.CloudStorage) {
+        tg.CloudStorage.getItem(SAVE_KEY, (err, cloudVal) => {
+          if (!err && cloudVal !== null && cloudVal !== '') {
+            const parsedCloud = parseInt(cloudVal, 10);
+            if (!isNaN(parsedCloud) && parsedCloud > coins) {
+              coins = parsedCloud;
+              localStorage.setItem(SAVE_KEY, String(coins));
+              updateUI();
+            }
+          }
+          isLoaded = true;
+          saveStatus.textContent = 'Готово ☁️';
+        });
+      } else {
+        isLoaded = true;
+        saveStatus.textContent = 'Готово 💾';
+      }
+    }
+
+    // Анимация вылетающего +1
+    function spawnFloatingText(x, y) {
+      const el = document.createElement('div');
+      el.className = 'floating-text';
+      el.textContent = '+1 🔥';
+      
+      // Координаты относительно арены
+      const rect = arena.getBoundingClientRect();
+      el.style.left = (x - rect.left - 25) + 'px';
+      el.style.top = (y - rect.top - 25) + 'px';
+      
+      arena.appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+
+    // Обработка нажатия на кружочек (pointerdown срабатывает мгновенно без задержки на телефоне)
+    clickBtn.addEventListener('pointerdown', (e) => {
+      coins += 1;
+      updateUI();
+      spawnFloatingText(e.clientX, e.clientY);
+      scheduleSave();
+
+      // Легкая вибрация в Telegram при клике
+      if (tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred('light');
+      }
+    });
+
+    // Сохраняем при сворачивании или закрытии окна
+    window.addEventListener('beforeunload', saveProgress);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        saveProgress();
+      }
+    });
+
+    // Старт!
+    loadProgress();
+  </script>
+</body>
+</html>
+
