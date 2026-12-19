@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Выживание в ГБОУ СОШ</title>
-  <!-- Правильный полный путь к скрипту Telegram -->
-  <script src="https://telegram.org"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -116,19 +114,11 @@
   </div>
 
   <script>
-    // Безопасная инициализация Telegram WebApp
-    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-    if (tg) {
-      try {
-        tg.expand();
-        tg.ready();
-      } catch (e) {}
-    }
-
     const SAVE_KEY = 'school_zames_coins_v1';
     let coins = 0;
     let isLoaded = false;
     let saveTimeout = null;
+    let tg = null;
 
     const coinsDisplay = document.getElementById('coins-display');
     const saveStatus = document.getElementById('save-status');
@@ -141,22 +131,15 @@
 
     function saveProgress() {
       if (!isLoaded) return;
-      
       const valueStr = String(coins);
-      try {
-        localStorage.setItem(SAVE_KEY, valueStr);
-      } catch (e) {}
+      try { localStorage.setItem(SAVE_KEY, valueStr); } catch (e) {}
       
       saveStatus.textContent = 'Сохранение...';
 
       if (tg && tg.CloudStorage) {
         try {
           tg.CloudStorage.setItem(SAVE_KEY, valueStr, (err, success) => {
-            if (!err && success) {
-              saveStatus.textContent = 'Сохранено ☁️';
-            } else {
-              saveStatus.textContent = 'Локально 💾';
-            }
+            saveStatus.textContent = (!err && success) ? 'Сохранено ☁️' : 'Локально 💾';
           });
         } catch (e) {
           saveStatus.textContent = 'Локально 💾';
@@ -172,7 +155,7 @@
       saveTimeout = setTimeout(saveProgress, 600);
     }
 
-    function loadProgress() {
+    function loadLocal() {
       try {
         const localVal = parseInt(localStorage.getItem(SAVE_KEY) || '0', 10);
         coins = isNaN(localVal) ? 0 : localVal;
@@ -180,40 +163,34 @@
         coins = 0;
       }
       updateUI();
-
-      // Сразу разрешаем кликать, не дожидаясь облака
       isLoaded = true;
+      saveStatus.textContent = 'Готово 💾';
+    }
 
-      if (tg && tg.CloudStorage) {
-        try {
-          tg.CloudStorage.getItem(SAVE_KEY, (err, cloudVal) => {
-            if (!err && cloudVal !== null && cloudVal !== '') {
-              const parsedCloud = parseInt(cloudVal, 10);
-              if (!isNaN(parsedCloud) && parsedCloud > coins) {
-                coins = parsedCloud;
-                try { localStorage.setItem(SAVE_KEY, String(coins)); } catch (e) {}
-                updateUI();
-              }
+    function syncCloud() {
+      if (!tg || !tg.CloudStorage) return;
+      try {
+        tg.CloudStorage.getItem(SAVE_KEY, (err, cloudVal) => {
+          if (!err && cloudVal !== null && cloudVal !== '') {
+            const parsedCloud = parseInt(cloudVal, 10);
+            if (!isNaN(parsedCloud) && parsedCloud > coins) {
+              coins = parsedCloud;
+              try { localStorage.setItem(SAVE_KEY, String(coins)); } catch (e) {}
+              updateUI();
             }
-            saveStatus.textContent = 'Готово ☁️';
-          });
-        } catch (e) {
-          saveStatus.textContent = 'Готово 💾';
-        }
-      } else {
-        saveStatus.textContent = 'Готово 💾';
-      }
+          }
+          saveStatus.textContent = 'Готово ☁️';
+        });
+      } catch (e) {}
     }
 
     function spawnFloatingText(x, y) {
       const el = document.createElement('div');
       el.className = 'floating-text';
       el.textContent = '+1 🔥';
-      
       const rect = arena.getBoundingClientRect();
       el.style.left = (x - rect.left - 25) + 'px';
       el.style.top = (y - rect.top - 25) + 'px';
-      
       arena.appendChild(el);
       setTimeout(() => el.remove(), 700);
     }
@@ -225,20 +202,32 @@
       scheduleSave();
 
       if (tg && tg.HapticFeedback) {
-        try {
-          tg.HapticFeedback.impactOccurred('light');
-        } catch (err) {}
+        try { tg.HapticFeedback.impactOccurred('light'); } catch (err) {}
       }
     });
 
     window.addEventListener('beforeunload', saveProgress);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        saveProgress();
-      }
+      if (document.visibilityState === 'hidden') saveProgress();
     });
 
-    loadProgress();
+    // Сразу загружаем локально, чтобы игра работала мгновенно
+    loadLocal();
+
+    // Подгружаем скрипт Telegram динамически без обрезки ссылки
+    const tgScript = document.createElement('script');
+    tgScript.src = 'https://' + 'telegram.org/js/telegram-web-app.js';
+    tgScript.onload = () => {
+      if (window.Telegram && window.Telegram.WebApp) {
+        tg = window.Telegram.WebApp;
+        try {
+          tg.expand();
+          tg.ready();
+        } catch (e) {}
+        syncCloud();
+      }
+    };
+    document.head.appendChild(tgScript);
   </script>
 </body>
 </html>
