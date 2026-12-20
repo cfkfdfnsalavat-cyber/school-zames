@@ -148,7 +148,7 @@ clickBtn.addEventListener('pointerdown', (e) => {
   const power = getClickPower();
   coins += power;
   updateUI();
-  spawnFloatingText(e.clientX, e.clientY, '+' + formatNum(power) + ' 🔥');
+  spawnFloatingText(e.clientX, e.clientY, '+' + formatNum(power) + ' 📎');
   scheduleSave();
 
   if (tg && tg.HapticFeedback) {
@@ -193,7 +193,7 @@ async function openTop() {
       const left = document.createElement('span');
       left.textContent = (i + 1) + '. ' + p.name + (p.user ? ' 🔗' : '');
       const right = document.createElement('span');
-      right.textContent = '🔥 ' + formatNum(p.coins);
+      right.textContent = '📎 ' + formatNum(p.coins);
       right.style.color = '#ffcc00';
       div.append(left, right);
       list.appendChild(div);
