@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Выживание в ГБОУ СОШ</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -34,6 +34,7 @@
 
   <div class="bottom-bar">
     <button class="main-action-btn" onclick="openShop()">🛒 Школьный магаз</button>
+    <button class="main-action-btn" onclick="openEquip()">🎒 Шмот</button>
   </div>
 
   <div class="modal" id="shop-modal">
@@ -56,7 +57,18 @@
     <div id="lb-list" style="overflow-y: auto; flex: 1;">Загрузка...</div>
   </div>
 
-  <script src="shop.js?v=5"></script>
-  <script src="game.js?v=5"></script>
+    <div class="modal" id="equip-modal">
+    <div class="modal-head">
+      <span>🎒 Экипировка</span>
+      <button class="top-btn" onclick="closeEquip()">✖</button>
+    </div>
+    <div class="eq-row" id="equip-slots-row"></div>
+    <div class="eq-card" id="equip-detail-card"></div>
+    <div class="eq-msg" id="equip-msg"></div>
+  </div>
+
+  <script src="shop.js?v=6"></script>
+  <script src="equip.js?v=6"></script>
+  <script src="game.js?v=6"></script>
 </body>
 </html>
