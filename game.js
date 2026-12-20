@@ -1,4 +1,6 @@
 const SAVE_KEY = 'school_zames_coins_v1';
+const ITEMS_KEY = 'school_zames_items_v1';
+const MAX_KEY = 'school_zames_max_v1';
 const DB_URL = 'https://' + 'school-zames-default-rtdb.europe-west1.firebasedatabase.app';
 
 let coins = 0;
@@ -14,12 +16,17 @@ let playerName = 'Школьник';
 let playerUser = '';
 
 const coinsDisplay = document.getElementById('coins-display');
+const clickPowerDisplay = document.getElementById('click-power-display');
+const autoIncomeDisplay = document.getElementById('auto-income-display');
 const saveStatus = document.getElementById('save-status');
 const clickBtn = document.getElementById('click-btn');
 const arena = document.getElementById('arena');
 
 function updateUI() {
-  coinsDisplay.textContent = Math.floor(coins);
+  if (coins > maxCoinsReached) maxCoinsReached = coins;
+  coinsDisplay.textContent = formatNum(coins);
+  clickPowerDisplay.textContent = formatNum(getClickPower());
+  autoIncomeDisplay.textContent = formatNum(getAutoIncome());
 }
 
 function syncFirebase() {
@@ -38,13 +45,21 @@ function syncFirebase() {
 function saveProgress() {
   if (!isLoaded) return;
   const valueStr = String(Math.floor(coins));
-  try { localStorage.setItem(SAVE_KEY, valueStr); } catch (e) {}
+  const maxStr = String(Math.floor(maxCoinsReached));
+  const itemsStr = JSON.stringify(itemLevels);
+  try {
+    localStorage.setItem(SAVE_KEY, valueStr);
+    localStorage.setItem(MAX_KEY, maxStr);
+    localStorage.setItem(ITEMS_KEY, itemsStr);
+  } catch (e) {}
 
   saveStatus.textContent = 'Сохранение...';
 
   if (tg && tg.CloudStorage) {
     try {
-      tg.CloudStorage.setItem(SAVE_KEY, valueStr, (err, success) => {
+      tg.CloudStorage.setItem(SAVE_KEY, valueStr, () => {});
+      tg.CloudStorage.setItem(MAX_KEY, maxStr, () => {});
+      tg.CloudStorage.setItem(ITEMS_KEY, itemsStr, (err, success) => {
         if (!err && success) saveStatus.textContent = 'Сохранено ☁️';
       });
     } catch (e) {}
@@ -61,10 +76,16 @@ function scheduleSave() {
 
 function loadLocal() {
   try {
-    const localVal = parseInt(localStorage.getItem(SAVE_KEY) || '0', 10);
+    const localVal = parseFloat(localStorage.getItem(SAVE_KEY) || '0');
     coins = isNaN(localVal) ? 0 : localVal;
+    const localMax = parseFloat(localStorage.getItem(MAX_KEY) || '0');
+    maxCoinsReached = Math.max(coins, isNaN(localMax) ? 0 : localMax);
+    const savedItems = localStorage.getItem(ITEMS_KEY);
+    if (savedItems) itemLevels = JSON.parse(savedItems) || {};
   } catch (e) {
     coins = 0;
+    maxCoinsReached = 0;
+    itemLevels = {};
   }
   updateUI();
   isLoaded = true;
@@ -77,14 +98,25 @@ function syncCloud() {
     return;
   }
   try {
-    tg.CloudStorage.getItem(SAVE_KEY, (err, cloudVal) => {
-      if (!err && cloudVal !== null && cloudVal !== '') {
-        const parsedCloud = parseInt(cloudVal, 10);
-        if (!isNaN(parsedCloud) && parsedCloud > coins) {
-          coins = parsedCloud;
-          try { localStorage.setItem(SAVE_KEY, String(coins)); } catch (e) {}
-          updateUI();
+    tg.CloudStorage.getItems([SAVE_KEY, ITEMS_KEY, MAX_KEY], (err, vals) => {
+      if (!err && vals) {
+        if (vals[SAVE_KEY]) {
+          const parsedCloud = parseFloat(vals[SAVE_KEY]);
+          if (!isNaN(parsedCloud) && parsedCloud > coins) coins = parsedCloud;
         }
+        if (vals[MAX_KEY]) {
+          const parsedMax = parseFloat(vals[MAX_KEY]);
+          if (!isNaN(parsedMax) && parsedMax > maxCoinsReached) maxCoinsReached = parsedMax;
+        }
+        if (vals[ITEMS_KEY]) {
+          try {
+            const cloudItems = JSON.parse(vals[ITEMS_KEY]);
+            if (cloudItems && Object.keys(cloudItems).length > Object.keys(itemLevels).length) {
+              itemLevels = cloudItems;
+            }
+          } catch (e) {}
+        }
+        updateUI();
       }
       syncFirebase();
     });
@@ -105,20 +137,18 @@ function spawnFloatingText(x, y, text) {
 }
 
 let lastClickTime = 0;
-const CLICK_COOLDOWN_MS = 80; // Максимум ~12 кликов в секунду
+const CLICK_COOLDOWN_MS = 80;
 
 clickBtn.addEventListener('pointerdown', (e) => {
-  // 1. Защита от мультитача (игнорируем 2-й, 3-й... 10-й палец)
   if (e.isPrimary === false) return;
-
-  // 2. Защита от спама и автокликеров
   const now = Date.now();
   if (now - lastClickTime < CLICK_COOLDOWN_MS) return;
   lastClickTime = now;
 
-  coins += 1;
+  const power = getClickPower();
+  coins += power;
   updateUI();
-  spawnFloatingText(e.clientX, e.clientY, '+1 🔥');
+  spawnFloatingText(e.clientX, e.clientY, '+' + formatNum(power) + ' 🔥');
   scheduleSave();
 
   if (tg && tg.HapticFeedback) {
@@ -126,6 +156,17 @@ clickBtn.addEventListener('pointerdown', (e) => {
   }
 });
 
+setInterval(() => {
+  const income = getAutoIncome();
+  if (income > 0) {
+    coins += income;
+    updateUI();
+    if (document.getElementById('shop-modal').classList.contains('open')) {
+      renderShop();
+    }
+    scheduleSave();
+  }
+}, 1000);
 
 async function openTop() {
   document.getElementById('top-modal').classList.add('open');
@@ -152,7 +193,7 @@ async function openTop() {
       const left = document.createElement('span');
       left.textContent = (i + 1) + '. ' + p.name + (p.user ? ' 🔗' : '');
       const right = document.createElement('span');
-      right.textContent = '🔥 ' + p.coins;
+      right.textContent = '🔥 ' + formatNum(p.coins);
       right.style.color = '#ffcc00';
       div.append(left, right);
       list.appendChild(div);
