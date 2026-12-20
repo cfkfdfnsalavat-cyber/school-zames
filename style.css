@@ -157,3 +157,29 @@ body {
 .shop-desc { font-size: 12px; color: #ff9977; line-height: 1.2; }
 .buy-btn { background: linear-gradient(180deg, #ff6600, #b32400); border: 1px solid #ffcc00; color: #fff; padding: 10px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 12px; cursor: pointer; min-width: 92px; text-align: center; flex-shrink: 0; }
 .buy-btn.disabled { background: #2a1010; border-color: #441818; color: #774444; cursor: not-allowed; }
+.ege-stamp {
+  flex-direction: column;
+  border: 6px double #ffcc00;
+  box-shadow: 0 0 40px #ff3300, inset 0 0 25px #1a0000;
+  gap: 4px;
+}
+
+.ege-main {
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: #ffcc00;
+  text-shadow: 0 0 12px #ff0000, 3px 3px 0px #4d0000;
+  transform: rotate(-6deg);
+}
+
+.ege-sub {
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #ffaa88;
+  border-top: 1px solid #ff5500;
+  border-bottom: 1px solid #ff5500;
+  padding: 2px 6px;
+  transform: rotate(-6deg);
+}
