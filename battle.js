@@ -294,7 +294,7 @@ function drawStickman(ctx, x, y, color, bob, armAngle, isBoss, weaponIcon) {
 
   // Голова (отдельный узел, чтобы потом легко заменить на PNG учителя)
  // Голова (если есть mangalych.png у босса — рисуем фото, иначе кружок)
-  const bossFace = isBoss ? getSprite('mangalych.png') : null;
+  const bossFace = isBoss ? getSprite('mangalych.jpg') : null;
   if (bossFace) {
     ctx.save();
     ctx.beginPath();
