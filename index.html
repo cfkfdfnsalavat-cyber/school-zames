@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Выживание в ГБОУ СОШ</title>
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -19,8 +19,29 @@
     </div>
   </div>
 
+  <div class="stats-bar">
+    <span>👊 Удар: <b id="click-power-display">1</b></span>
+    <span>⏱️ Авто: <b id="auto-income-display">0</b>/сек</span>
+  </div>
+
   <div class="arena" id="arena">
     <div class="click-circle" id="click-btn">👹</div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="main-action-btn" onclick="openShop()">🛒 Школьный магаз</button>
+  </div>
+
+  <div class="modal" id="shop-modal">
+    <div class="modal-head">
+      <span>🛒 Школьный магаз</span>
+      <button class="top-btn" onclick="closeShop()">✖</button>
+    </div>
+    <div class="shop-tabs">
+      <button class="stab-btn active" id="stab-click" onclick="switchShopTab('click')">👊 Арсенал</button>
+      <button class="stab-btn" id="stab-auto" onclick="switchShopTab('auto')">👥 Братва</button>
+    </div>
+    <div id="shop-list" style="overflow-y: auto; flex: 1;"></div>
   </div>
 
   <div class="modal" id="top-modal">
@@ -31,6 +52,7 @@
     <div id="lb-list" style="overflow-y: auto; flex: 1;">Загрузка...</div>
   </div>
 
-  <script src="game.js?v=2"></script>
+  <script src="shop.js?v=4"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
