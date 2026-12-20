@@ -48,7 +48,7 @@ function getTotalHeroDamage() {
 
 function getUpgradeInfo(lvl) {
   const cost = Math.floor(10000 * Math.pow(2.5, lvl));
-  const chances =;
+  const chances = new Array(80, 65, 50, 35);
   const chance = lvl < chances.length ? chances[lvl] : 25;
   return { cost, chance };
 }
