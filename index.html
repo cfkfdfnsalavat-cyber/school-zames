@@ -33,9 +33,11 @@
   </div>
 
   <div class="bottom-bar">
-    <button class="main-action-btn" onclick="openShop()">🛒 Школьный магаз</button>
+    <button class="main-action-btn" onclick="openShop()">🛒 Магаз</button>
     <button class="main-action-btn" onclick="openEquip()">🎒 Шмот</button>
+    <button class="main-action-btn" onclick="openBossMenu()">⚔️ Боссы</button>
   </div>
+
 
   <div class="modal" id="shop-modal">
     <div class="modal-head">
@@ -66,9 +68,58 @@
     <div class="eq-card" id="equip-detail-card"></div>
     <div class="eq-msg" id="equip-msg"></div>
   </div>
+  
+  <div class="modal" id="boss-modal">
+    <div class="modal-head">
+      <span>⚔️ Разборки с боссами</span>
+      <button class="top-btn" onclick="closeBossMenu()">✖</button>
+    </div>
 
-  <script src="shop.js?v=6"></script>
-  <script src="equip.js?v=6"></script>
-  <script src="game.js?v=6"></script>
+    <div id="boss-select-view" style="flex-direction: column; gap: 12px;">
+      <div class="shop-item">
+        <div class="shop-info">
+          <div class="shop-title">🔫 Босс №1: Мангалыч</div>
+          <div class="shop-desc" id="mangalych-info">Загрузка...</div>
+        </div>
+        <button class="buy-btn" onclick="startMangalychFight()">⚔️ В бой</button>
+      </div>
+    </div>
+
+    <div id="boss-fight-view" style="display: none; flex-direction: column; flex: 1;">
+      <div class="hp-row">
+        <div class="hp-box">
+          <div class="hp-label"><span>Ты</span><span id="hero-hp-text">500/500</span></div>
+          <div class="hp-bar"><div class="hp-fill" id="hero-hp-fill" style="width: 100%;"></div></div>
+        </div>
+        <div class="hp-box">
+          <div class="hp-label"><span>Мангалыч</span><span id="boss-hp-text">600/600</span></div>
+          <div class="hp-bar"><div class="hp-fill boss" id="boss-hp-fill" style="width: 100%;"></div></div>
+        </div>
+      </div>
+
+      <canvas id="battle-canvas" width="340" height="190"></canvas>
+
+      <div id="timing-box">
+        <div id="timing-label" style="text-align: center; font-size: 13px; color: #ffcc00; font-weight: bold;">🎯 Жми Удар!</div>
+        <div class="timing-track">
+          <div class="t-zone" id="t-zone-mid"></div>
+          <div class="t-zone" id="t-zone-center"></div>
+          <div class="t-cursor" id="t-cursor"></div>
+        </div>
+        <button class="main-action-btn" id="timing-action-btn" style="width: 100%;" onclick="onTimingPress()">⚔️ УДАРИТЬ</button>
+      </div>
+
+      <div id="battle-result-box" class="eq-card" style="display: none; text-align: center;">
+        <div class="eq-title" id="battle-res-title"></div>
+        <div class="eq-desc" id="battle-res-loot" style="white-space: pre-line; margin-bottom: 12px;"></div>
+        <button class="main-action-btn" style="width: 100%;" onclick="showBossSelect()">К списку боссов</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="shop.js?v=7"></script>
+  <script src="equip.js?v=7"></script>
+  <script src="battle.js?v=7"></script>
+  <script src="game.js?v=7"></script>
 </body>
 </html>
