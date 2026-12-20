@@ -2,14 +2,26 @@ const BOSS_KEY = 'school_zames_boss_v1';
 
 // Настройки баланса и динамические зоны для будущих зачарований
 const BATTLE_CFG = {
-  heroMaxHp: 500,
-  bossBaseHp: 600,
-  bossBaseDmg: 140,
+  heroMaxHp: 400,
+  bossBaseHp: 2000,
+  bossBaseDmg: 170,
   critCenterWidth: 0.14, // 14% ширины шкалы (x2 урон)
   critMidWidth: 0.38,    // 38% ширины шкалы (x1.5 урон)
   blockCenterWidth: 0.16,// 16% ширины (90% блок)
   blockMidWidth: 0.42    // 42% ширины (50% блок)
 };
+
+const loadedImgs = {};
+function getSprite(src) {
+  if (!src) return null;
+  if (!loadedImgs[src]) {
+    const img = new Image();
+    img.src = src;
+    loadedImgs[src] = img;
+  }
+  return loadedImgs[src].complete && loadedImgs[src].naturalWidth > 0 ? loadedImgs[src] : null;
+}
+
 
 let bossStats = { mangalychKills: 0 };
 let battle = {
@@ -281,12 +293,25 @@ function drawStickman(ctx, x, y, color, bob, armAngle, isBoss, weaponIcon) {
   const hipY = y - 16 + bob;
 
   // Голова (отдельный узел, чтобы потом легко заменить на PNG учителя)
-  ctx.beginPath();
-  ctx.arc(x, headY, 13, 0, Math.PI * 2);
-  ctx.fillStyle = isBoss ? '#440000' : '#1a1a1a';
-  ctx.fill();
-  ctx.stroke();
-
+ // Голова (если есть mangalych.png у босса — рисуем фото, иначе кружок)
+  const bossFace = isBoss ? getSprite('mangalych.png') : null;
+  if (bossFace) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, headY, 20, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(bossFace, x - 20, headY - 20, 40, 40);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, headY, 20, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(x, headY, 13, 0, Math.PI * 2);
+    ctx.fillStyle = isBoss ? '#440000' : '#1a1a1a';
+    ctx.fill();
+    ctx.stroke();
+  }
   // Тело
   ctx.beginPath();
   ctx.moveTo(x, headY + 13);
