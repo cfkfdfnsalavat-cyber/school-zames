@@ -163,7 +163,7 @@ function renderShop() {
         title.textContent = '❓ Неизвестный ' + (currentShopTab === 'click' ? 'артефакт' : 'союзник');
         const desc = document.createElement('div');
         desc.className = 'shop-desc';
-        desc.textContent = 'Накопи 🔥 ' + formatNum(item.baseCost * 0.4) + ', чтобы раскрыть';
+        desc.textContent = 'Накопи 📎 ' + formatNum(item.baseCost * 0.4) + ', чтобы раскрыть';
         info.append(title, desc);
         row.appendChild(info);
         list.appendChild(row);
@@ -190,7 +190,7 @@ function renderShop() {
 
     const btn = document.createElement('button');
     btn.className = 'buy-btn' + (canBuy ? '' : ' disabled');
-    btn.textContent = '🔥 ' + formatNum(cost);
+    btn.textContent = '📎 ' + formatNum(cost);
     btn.onclick = () => buyItem(item.id);
     row.append(info, btn);
     list.appendChild(row);
